@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,6 +8,7 @@ pipeline {
     }
 
     stages {
+        // 1. Checkout source code from GitHub
         stage('Checkout') {
             steps {
                 git branch: 'main',
@@ -14,6 +16,7 @@ pipeline {
             }
         }
 
+        // 2. Build Java application using Maven
         stage('Application Build') {
             steps {
                 echo 'Building Java application...'
@@ -21,15 +24,28 @@ pipeline {
             }
         }
 
-        stage('Docker Image Build') {
+        // 3. Verify Docker access from Jenkins
+        stage('Docker Verification') {
             steps {
-                echo 'Building Docker image...'
-                bat 'docker build -t kishanngowdaa16/exp11:build-%BUILD_NUMBER% .'
+                echo 'Checking Docker availability...'
+                bat 'where docker'
+                bat 'docker --version'
+                bat 'docker info'
             }
         }
 
+        // 4. Build Docker image
+        stage('Docker Image Build') {
+            steps {
+                echo 'Building Docker image...'
+                bat 'docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .'
+            }
+        }
+
+        // 5. Tag Docker image
         stage('Docker Image Tagging') {
             steps {
+                echo 'Tagging Docker image...'
                 bat '''
                     docker tag %DOCKER_IMAGE%:%IMAGE_TAG% ^
                         %DOCKER_IMAGE%:latest
@@ -37,6 +53,7 @@ pipeline {
             }
         }
 
+        // 6. Push image to Docker Hub
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([
